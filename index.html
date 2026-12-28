@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0b1116" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>EcoForecast • North Africa</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1116;
+      --card: #131c26;
+      --card-border: #223142;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #29b6f6;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --amber: #f39c12;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    .container { max-width: 480px; margin: 0 auto; padding: 14px; }
+
+    /* Header */
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--accent); }
+    .region-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .region-tabs::-webkit-scrollbar { display: none; }
+    .tab { background: #182330; color: var(--muted); border: 1px solid var(--card-border); padding: 6px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #05131d; font-weight: 700; border-color: var(--accent); }
+
+    .section-title { font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+    .subtitle { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 20px; font-weight: 700; }
+    .kpi-chg { font-size: 12px; margin-top: 4px; font-weight: 600; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+
+    /* Table */
+    .panel { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; margin-top: 12px; }
+    .fx-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .fx-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 4px; border-bottom: 1px solid var(--card-border); }
+    .fx-table td { padding: 9px 4px; border-bottom: 1px solid #1b2836; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .dot-green { background: var(--green); }
+    .dot-red { background: var(--red); }
+    .dot-amber { background: var(--amber); }
+    .badge { font-size: 11px; color: var(--muted); }
+
+    /* Brief */
+    .brief { font-size: 13px; line-height: 1.55; color: #cdd9e5; }
+    .updated { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+    /* Bottom Nav */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f171f; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 10px 0; max-width: 480px; margin: 0 auto; }
+    .nav-item { color: var(--muted); font-size: 11px; text-align: center; }
+    .nav-item.active { color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">▲ EcoForecast • North Africa</div>
+      <div style="font-size:12px;color:var(--muted);" id="clock">LIVE</div>
+    </div>
+
+    <div class="region-tabs" id="regionTabs">
+      <button class="tab active" data-region="ALL">All Region</button>
+      <button class="tab" data-region="DZD">Algeria</button>
+      <button class="tab" data-region="MAD">Morocco</button>
+      <button class="tab" data-region="TND">Tunisia</button>
+      <button class="tab" data-region="LYD">Libya</button>
+      <button class="tab" data-region="EGP">Egypt</button>
+    </div>
+
+    <div class="section-title">Daily Global Pulse & Regional Impact</div>
+    <div class="subtitle" id="updatedAt">Loading update time...</div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="panel">
+      <div class="section-title" style="margin-top:0;">Exchange Rate & Sensitivity Index</div>
+      <div class="subtitle">Daily exchange rate vs USD / calculated 5-country impact</div>
+      <table class="fx-table">
+        <thead>
+          <tr>
+            <th>Currency</th>
+            <th>USD Rate</th>
+            <th>FX Score</th>
+            <th>Alert</th>
+          </tr>
+        </thead>
+        <tbody id="fxBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="section-title" style="margin-top:0;">Daily Impact Correlation Chart</div>
+      <div class="subtitle">Brent Crude vs USD/DZD & USD/EGP Trend</div>
+      <canvas id="trendChart" height="150"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="section-title" style="margin-top:0;">Executive Brief & Recent Alerts</div>
+      <div class="brief" id="executiveBrief">Loading...</div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active">⚡ Pulse</div>
+    <div class="nav-item">📈 Markets</div>
+    <div class="nav-item">📊 Dashboards</div>
+    <div class="nav-item">🔔 Alerts</div>
+    <div class="nav-item">👤 Profile</div>
+  </div>
+
+  <script>
+    let currentRegion = "ALL";
+    let pulseData = null;
+
+    function fmt(n) { return n === null || n === undefined ? "N/A" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+
+    function renderKPIs(g) {
+      const items = [
+        { label: "Brent Crude", obj: g.brent_crude, prefix: "$" },
+        { label: "US Dollar Index (DXY)", obj: g.us_dollar_index, prefix: "" },
+        { label: "CBOT Wheat", obj: g.cbot_wheat, prefix: "$" },
+        { label: "Natural Gas", obj: g.natural_gas, prefix: "$" },
+        { label: "EUR / USD", obj: g.eur_usd, prefix: "" },
+        { label: "CBOT Corn", obj: g.cbot_corn, prefix: "$" }
+      ];
+      document.getElementById("kpiGrid").innerHTML = items.map(it => {
+        const val = it.obj ? it.obj.last : null;
+        const chg = it.obj ? it.obj.change_pct : 0;
+        const cls = chg >= 0 ? "up" : "down";
+        const sign = chg >= 0 ? "+" : "";
+        return `
+          <div class="kpi-card">
+            <div class="kpi-label">${it.label}</div>
+            <div class="kpi-val">${it.prefix}${fmt(val)}</div>
+            <div class="kpi-chg ${cls}">${sign}${chg}%</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderFX() {
+      if (!pulseData) return;
+      const rows = pulseData.fx_sensitivity_index.filter(r => currentRegion === "ALL" || r.code === currentRegion);
+      document.getElementById("fxBody").innerHTML = rows.map(r => {
+        const cls = r.change_pct >= 0 ? "up" : "down";
+        const sign = r.change_pct >= 0 ? "+" : "";
+        const dot = r.status === "green" ? "dot-green" : r.status === "red" ? "dot-red" : "dot-amber";
+        return `
+          <tr>
+            <td><strong>${r.code}</strong><div class="badge">${r.country}</div></td>
+            <td>${fmt(r.usd_rate)}<div class="${cls}" style="font-size:11px;">${sign}${r.change_pct}%</div></td>
+            <td>${r.vulnerability}</td>
+            <td><span class="status-dot ${dot}"></span>${r.alert}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function loadChart() {
+      try {
+        const res = await fetch("data/history.csv");
+        const text = await res.text();
+        const lines = text.trim().split("\n");
+        if (lines.length < 2) return;
+        const headers = lines[0].split(",");
+        const rows = lines.slice(1).map(l => l.split(","));
+        const labels = rows.map(r => r[0]);
+        const brents = rows.map(r => parseFloat(r[1]) || null);
+        const dzd = rows.map(r => parseFloat(r[5]) || null);
+
+        new Chart(document.getElementById("trendChart"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              { label: "Brent ($)", data: brents, borderColor: "#29b6f6", tension: 0.3, yAxisID: 'y' },
+              { label: "USD/DZD", data: dzd, borderColor: "#f39c12", tension: 0.3, yAxisID: 'y1' }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: "#8b9bb0", font: { size: 10 } } } },
+            scales: {
+              x: { ticks: { color: "#8b9bb0", font: { size: 10 } }, grid: { color: "#1b2836" } },
+              y: { ticks: { color: "#29b6f6", font: { size: 10 } }, grid: { color: "#1b2836" } },
+              y1: { position: 'right', ticks: { color: "#f39c12", font: { size: 10 } }, grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      } catch (e) { console.error("Chart error", e); }
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("data/daily_pulse.json?t=" + Date.now());
+        pulseData = await res.json();
+        document.getElementById("updatedAt").textContent = "Updated: " + new Date(pulseData.updated_utc).toLocaleString();
+        document.getElementById("executiveBrief").textContent = pulseData.executive_brief || "No brief available.";
+        renderKPIs(pulseData.global_benchmarks);
+        renderFX();
+        loadChart();
+      } catch (e) {
+        document.getElementById("executiveBrief").textContent = "Error loading data: " + e.message;
+      }
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentRegion = btn.dataset.region;
+        renderFX();
+      });
+    });
+
+    init();
+  </script>
+</body>
+</html>
