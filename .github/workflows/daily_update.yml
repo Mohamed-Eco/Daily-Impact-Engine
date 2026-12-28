@@ -1,0 +1,35 @@
+name: Daily Global Pulse Update
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # يعمل يومياً الساعة 06:00 UTC
+  workflow_dispatch:       # زر للتشغيل اليدوي الآن
+
+permissions:
+  contents: write
+
+jobs:
+  update-pulse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install yfinance requests
+
+      - name: Fetch daily pulse
+        run: python scripts/fetch_pulse.py
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "Auto-update daily pulse $(date -u +'%Y-%m-%d')" || echo "No changes"
+          git push
