@@ -5,7 +5,6 @@ import requests
 from datetime import datetime, timezone
 import yfinance as yf
 
-# إعداد المجلدات
 os.makedirs("data", exist_ok=True)
 
 COUNTRIES = {
@@ -16,10 +15,10 @@ COUNTRIES = {
     "LYD": {"name": "Libya", "ticker": "LYD=X", "type": "oil", "breakeven": 75.0},
 }
 
-def fetch_yf(ticker):
+def fetch_yf(ticker, period="5d"):
     try:
         t = yf.Ticker(ticker)
-        hist = t.history(period="5d")
+        hist = t.history(period=period)
         if hist.empty:
             return {"last": None, "change_pct": 0.0}
         closes = hist["Close"].dropna()
@@ -33,6 +32,16 @@ def fetch_yf(ticker):
     except Exception as e:
         return {"last": None, "change_pct": 0.0, "error": str(e)}
 
+def fetch_series(ticker, period="45d"):
+    try:
+        hist = yf.Ticker(ticker).history(period=period)
+        if hist.empty:
+            return {}
+        closes = hist["Close"].dropna()
+        return {idx.strftime("%Y-%m-%d"): round(float(val), 4) for idx, val in closes.items()}
+    except Exception:
+        return {}
+
 def fetch_fx_fallback():
     try:
         r = requests.get("https://open.er-api.com/v6/latest/USD", timeout=15).json()
@@ -40,11 +49,57 @@ def fetch_fx_fallback():
     except Exception:
         return {}
 
+def build_history(brent_val, dxy_val, wheat_val, fx_map, today_str):
+    brent_s = fetch_series("BZ=F")
+    dxy_s = fetch_series("DX-Y.NYB")
+    wheat_s = fetch_series("ZW=F")
+    dzd_s = fetch_series("DZD=X")
+    egp_s = fetch_series("EGP=X")
+    mad_s = fetch_series("MAD=X")
+    tnd_s = fetch_series("TND=X")
+    lyd_s = fetch_series("LYD=X")
+
+    all_dates = sorted(set(brent_s.keys()) | set(dzd_s.keys()) | set(egp_s.keys()))
+    all_dates = all_dates[-35:] # آخر 35 جلسة تداول
+
+    if today_str not in all_dates:
+        all_dates.append(today_str)
+
+    rows = []
+    prev_wheat = None
+    for d in all_dates:
+        b = brent_val if d == today_str else brent_s.get(d)
+        x = dxy_val if d == today_str else dxy_s.get(d)
+        w = wheat_val if d == today_str else wheat_s.get(d)
+
+        dzd = fx_map.get("DZD") if d == today_str else dzd_s.get(d)
+        egp = fx_map.get("EGP") if d == today_str else egp_s.get(d)
+        mad = fx_map.get("MAD") if d == today_str else mad_s.get(d)
+        tnd = fx_map.get("TND") if d == today_str else tnd_s.get(d)
+        lyd = fx_map.get("LYD") if d == today_str else lyd_s.get(d)
+
+        if w is not None and prev_wheat is not None and prev_wheat != 0:
+            w_chg = round(((w - prev_wheat) / prev_wheat) * 100.0, 2)
+        else:
+            w_chg = 0.0
+        if w is not None:
+            prev_wheat = w
+
+        rows.append([
+            d, b, x, w, w_chg,
+            round(dzd, 4) if dzd else None,
+            round(egp, 4) if egp else None,
+            round(mad, 4) if mad else None,
+            round(tnd, 4) if tnd else None,
+            round(lyd, 4) if lyd else None,
+        ])
+    return rows
+
 def main():
     now_utc = datetime.now(timezone.utc)
+    today_str = now_utc.strftime("%Y-%m-%d")
     fallback_rates = fetch_fx_fallback()
 
-    # 1. النبض العالمي اليومي
     brent = fetch_yf("BZ=F")
     gas = fetch_yf("NG=F")
     wheat = fetch_yf("ZW=F")
@@ -53,15 +108,18 @@ def main():
     eurusd = fetch_yf("EURUSD=X")
 
     brent_val = brent["last"] if brent["last"] is not None else 80.0
+    dxy_val = dxy["last"]
+    wheat_val = wheat["last"]
     wheat_chg = wheat["change_pct"] if wheat["change_pct"] is not None else 0.0
 
-    # 2. جدول أسعار الصرف ومؤشر الحساسية
     fx_table = []
+    live_fx_map = {}
     for code, meta in COUNTRIES.items():
         yf_fx = fetch_yf(meta["ticker"])
         rate_val = yf_fx["last"]
         if rate_val is None:
             rate_val = round(float(fallback_rates.get(code, 0.0)), 4)
+        live_fx_map[code] = rate_val
         fx_chg = yf_fx["change_pct"]
 
         if meta["type"] == "oil":
@@ -99,7 +157,6 @@ def main():
             "status": status
         })
 
-    # 3. الملخص التنفيذي الآلي
     oil_pos = brent_val > 80.0
     brief = (
         f"Crude at ${round(brent_val, 2)} "
@@ -122,23 +179,16 @@ def main():
         "executive_brief": brief
     }
 
-    # حفظ JSON
     with open("data/daily_pulse.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
-    # حفظ سجل تاريخي CSV للرسم البياني لاحقاً
-    history_file = "data/history.csv"
-    file_exists = os.path.exists(history_file)
-    with open(history_file, "a", newline="", encoding="utf-8") as f:
+    # بناء وكتابة history.csv بالبيانات التاريخية الكاملة بدون تكرار
+    hist_rows = build_history(brent_val, dxy_val, wheat_val, live_fx_map, today_str)
+    with open("data/history.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        if not file_exists:
-            writer.writerow(["date", "brent", "dxy", "wheat", "wheat_chg", "usd_dzd", "usd_egp", "usd_mad", "usd_tnd", "usd_lyd"])
-        fx_map = {item["code"]: item["usd_rate"] for item in fx_table}
-        writer.writerow([
-            now_utc.strftime("%Y-%m-%d"),
-            brent["last"], dxy["last"], wheat["last"], wheat_chg,
-            fx_map.get("DZD"), fx_map.get("EGP"), fx_map.get("MAD"), fx_map.get("TND"), fx_map.get("LYD")
-        ])
+        writer.writerow(["date", "brent", "dxy", "wheat", "wheat_chg", "usd_dzd", "usd_egp", "usd_mad", "usd_tnd", "usd_lyd"])
+        writer.writerows(hist_rows)
 
 if __name__ == "__main__":
     main()
+
