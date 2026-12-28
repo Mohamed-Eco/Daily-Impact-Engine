@@ -1,29 +1,29 @@
 {
-  "updated_utc": "2026-12-28T18:58:17.014949+00:00",
+  "updated_utc": "2026-12-28T19:34:23.973231+00:00",
   "global_benchmarks": {
     "brent_crude": {
-      "last": 87.98,
-      "change_pct": -3.11
+      "last": 87.86,
+      "change_pct": -3.24
     },
     "natural_gas": {
-      "last": 2.76,
-      "change_pct": -19.86
+      "last": 2.756,
+      "change_pct": -19.98
     },
     "cbot_wheat": {
-      "last": 538.75,
-      "change_pct": -2.09
+      "last": 537.5,
+      "change_pct": -2.32
     },
     "cbot_corn": {
       "last": 438.0,
       "change_pct": -1.74
     },
     "us_dollar_index": {
-      "last": 106.46,
-      "change_pct": 0.38
+      "last": 106.391,
+      "change_pct": 0.31
     },
     "eur_usd": {
-      "last": 1.067,
-      "change_pct": -0.04
+      "last": 1.0675,
+      "change_pct": 0.0
     }
   },
   "fx_sensitivity_index": [
@@ -73,5 +73,5 @@
       "status": "green"
     }
   ],
-  "executive_brief": "Crude at $87.98 supports Algerian and Libyan fiscal buffers (target $78-82), while wheat (-2.09%) and USD/DXY at 106.46 ease near-term import pressure across Egypt, Tunisia & Morocco."
+  "executive_brief": "Crude at $87.86 supports Algerian and Libyan fiscal buffers (target $78-82), while wheat (-2.32%) and USD/DXY at 106.391 ease near-term import pressure across Egypt, Tunisia & Morocco."
 }
