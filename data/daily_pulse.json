@@ -1,0 +1,77 @@
+{
+  "updated_utc": "2026-12-28T18:58:17.014949+00:00",
+  "global_benchmarks": {
+    "brent_crude": {
+      "last": 87.98,
+      "change_pct": -3.11
+    },
+    "natural_gas": {
+      "last": 2.76,
+      "change_pct": -19.86
+    },
+    "cbot_wheat": {
+      "last": 538.75,
+      "change_pct": -2.09
+    },
+    "cbot_corn": {
+      "last": 438.0,
+      "change_pct": -1.74
+    },
+    "us_dollar_index": {
+      "last": 106.46,
+      "change_pct": 0.38
+    },
+    "eur_usd": {
+      "last": 1.067,
+      "change_pct": -0.04
+    }
+  },
+  "fx_sensitivity_index": [
+    {
+      "code": "DZD",
+      "country": "Algeria",
+      "usd_rate": 139.604,
+      "change_pct": -0.09,
+      "vulnerability": "Stable / Fixed-Managed",
+      "alert": "Oil Buffer Strong",
+      "status": "green"
+    },
+    {
+      "code": "EGP",
+      "country": "Egypt",
+      "usd_rate": 53.83,
+      "change_pct": -0.11,
+      "vulnerability": "Resilient",
+      "alert": "Trade Stable",
+      "status": "green"
+    },
+    {
+      "code": "MAD",
+      "country": "Morocco",
+      "usd_rate": 10.2663,
+      "change_pct": 3.02,
+      "vulnerability": "Resilient",
+      "alert": "Trade Stable",
+      "status": "green"
+    },
+    {
+      "code": "TND",
+      "country": "Tunisia",
+      "usd_rate": 3.1155,
+      "change_pct": 3.82,
+      "vulnerability": "Resilient",
+      "alert": "Trade Stable",
+      "status": "green"
+    },
+    {
+      "code": "LYD",
+      "country": "Libya",
+      "usd_rate": 6.5027,
+      "change_pct": -0.33,
+      "vulnerability": "Oil-Dependent",
+      "alert": "Oil Buffer Strong",
+      "status": "green"
+    }
+  ],
+  "executive_brief": "Crude at $87.98 supports Algerian and Libyan fiscal buffers (target $78-82), while wheat (-2.09%) and USD/DXY at 106.46 ease near-term import pressure across Egypt, Tunisia & Morocco."
+}
