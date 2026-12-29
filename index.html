@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0b1116" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>EcoForecast • North Africa</title>
   <link rel="manifest" href="manifest.json" />
-<link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -27,6 +28,9 @@
 
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--accent); }
+    .live-btn { background: #182330; border: 1px solid var(--card-border); color: var(--muted); font-size: 12px; padding: 4px 10px; border-radius: 16px; cursor: pointer; }
+    .live-btn.refreshing { color: var(--accent); border-color: var(--accent); }
+
     .region-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
     .region-tabs::-webkit-scrollbar { display: none; }
     .tab { background: #182330; color: var(--muted); border: 1px solid var(--card-border); padding: 6px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
@@ -55,7 +59,7 @@
 
     .brief { font-size: 13px; line-height: 1.55; color: #cdd9e5; }
 
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f171f; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 10px 0; max-width: 480px; margin: 0 auto; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f171f; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 10px 0; max-width: 480px; margin: 0 auto; z-index: 10; }
     .nav-item { color: var(--muted); font-size: 11px; text-align: center; }
     .nav-item.active { color: var(--accent); font-weight: 700; }
   </style>
@@ -64,7 +68,7 @@
   <div class="container">
     <div class="topbar">
       <div class="brand">▲ EcoForecast • North Africa</div>
-      <div style="font-size:12px;color:var(--muted);">LIVE</div>
+      <button class="live-btn" id="refreshBtn" title="Refresh now">LIVE ↻</button>
     </div>
 
     <div class="region-tabs" id="regionTabs">
@@ -123,7 +127,11 @@
     let historyRows = [];
     let chartInstance = null;
 
-    function fmt(n) { return n === null || n === undefined || isNaN(n) ? "N/A" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+    function fmt(n) {
+      return n === null || n === undefined || isNaN(n)
+        ? "N/A"
+        : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
 
     function renderKPIs(g) {
       const items = [
@@ -150,7 +158,9 @@
 
     function renderFX() {
       if (!pulseData) return;
-      const rows = pulseData.fx_sensitivity_index.filter(r => currentRegion === "ALL" || r.code === currentRegion);
+      const rows = pulseData.fx_sensitivity_index.filter(
+        r => currentRegion === "ALL" || r.code === currentRegion
+      );
       document.getElementById("fxBody").innerHTML = rows.map(r => {
         const cls = r.change_pct >= 0 ? "up" : "down";
         const sign = r.change_pct >= 0 ? "+" : "";
@@ -171,13 +181,14 @@
       const brents = historyRows.map(r => parseFloat(r[1]) || null);
       const wheats = historyRows.map(r => parseFloat(r[3]) || null);
 
-      // الأعمدة في history.csv: 0=date,1=brent,2=dxy,3=wheat,4=wheat_chg,5=dzd,6=egp,7=mad,8=tnd,9=lyd
       let primaryData, primaryLabel, primaryColor;
       let secondarySeries = [];
       let subtitle = "";
 
       if (currentRegion === "ALL") {
-        primaryData = brents; primaryLabel = "Brent ($)"; primaryColor = "#29b6f6";
+        primaryData = brents;
+        primaryLabel = "Brent ($)";
+        primaryColor = "#29b6f6";
         secondarySeries = [
           { data: historyRows.map(r => parseFloat(r[5]) || null), label: "USD/DZD", color: "#f39c12" },
           { data: historyRows.map(r => parseFloat(r[6]) || null), label: "USD/EGP", color: "#e74c3c" }
@@ -185,13 +196,25 @@
         subtitle = "Brent Crude ($) vs USD/DZD & USD/EGP";
       } else if (currentRegion === "DZD" || currentRegion === "LYD") {
         const idx = currentRegion === "DZD" ? 5 : 9;
-        primaryData = brents; primaryLabel = "Brent ($)"; primaryColor = "#29b6f6";
-        secondarySeries = [{ data: historyRows.map(r => parseFloat(r[idx]) || null), label: `USD/${currentRegion}`, color: "#f39c12" }];
+        primaryData = brents;
+        primaryLabel = "Brent ($)";
+        primaryColor = "#29b6f6";
+        secondarySeries = [{
+          data: historyRows.map(r => parseFloat(r[idx]) || null),
+          label: `USD/${currentRegion}`,
+          color: "#f39c12"
+        }];
         subtitle = `Brent Crude ($) vs USD/${currentRegion} (Oil Buffer)`;
       } else {
         const mapIdx = { EGP: 6, MAD: 7, TND: 8 };
-        primaryData = wheats; primaryLabel = "Wheat ($)"; primaryColor = "#2ecc71";
-        secondarySeries = [{ data: historyRows.map(r => parseFloat(r[mapIdx[currentRegion]]) || null), label: `USD/${currentRegion}`, color: "#f39c12" }];
+        primaryData = wheats;
+        primaryLabel = "Wheat ($)";
+        primaryColor = "#2ecc71";
+        secondarySeries = [{
+          data: historyRows.map(r => parseFloat(r[mapIdx[currentRegion]]) || null),
+          label: `USD/${currentRegion}`,
+          color: "#f39c12"
+        }];
         subtitle = `CBOT Wheat ($) vs USD/${currentRegion} (Import Pressure)`;
       }
 
@@ -240,16 +263,26 @@
       });
     }
 
-    async function init() {
+    async function loadAllData() {
+      const btn = document.getElementById("refreshBtn");
+      btn.classList.add("refreshing");
+      btn.textContent = "SYNC...";
+
       try {
-        const res = await fetch("data/daily_pulse.json?t=" + Date.now());
+        const ts = Date.now();
+
+        const res = await fetch(`data/daily_pulse.json?t=${ts}`, { cache: "no-store" });
         pulseData = await res.json();
-        document.getElementById("updatedAt").textContent = "Updated: " + new Date(pulseData.updated_utc).toLocaleString();
-        document.getElementById("executiveBrief").textContent = pulseData.executive_brief || "No brief available.";
+
+        document.getElementById("updatedAt").textContent =
+          "Updated: " + new Date(pulseData.updated_utc).toLocaleString();
+        document.getElementById("executiveBrief").textContent =
+          pulseData.executive_brief || "No brief available.";
+
         renderKPIs(pulseData.global_benchmarks);
         renderFX();
 
-        const hRes = await fetch("data/history.csv?t=" + Date.now());
+        const hRes = await fetch(`data/history.csv?t=${ts}`, { cache: "no-store" });
         const text = await hRes.text();
         const lines = text.trim().split("\n");
         if (lines.length > 1) {
@@ -257,7 +290,11 @@
         }
         renderChart();
       } catch (e) {
-        document.getElementById("executiveBrief").textContent = "Error loading data: " + e.message;
+        document.getElementById("executiveBrief").textContent =
+          "Error loading data: " + e.message;
+      } finally {
+        btn.classList.remove("refreshing");
+        btn.textContent = "LIVE ↻";
       }
     }
 
@@ -271,10 +308,25 @@
       });
     });
 
-    init();
+    document.getElementById("refreshBtn").addEventListener("click", loadAllData);
+
+    // تحديث فوري عند العودة للتطبيق من الخلفية
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadAllData();
+    });
+
+    // تحديث تلقائي كل 15 دقيقة أثناء فتح التطبيق
+    setInterval(() => {
+      if (!document.hidden) loadAllData();
+    }, 15 * 60 * 1000);
+
+    // تهيئة أولية
+    loadAllData();
+
     if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
+      navigator.serviceWorker.register("sw.js");
+    }
   </script>
 </body>
 </html>
+    
