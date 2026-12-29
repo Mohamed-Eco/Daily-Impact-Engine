@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="theme-color" content="#0b1116" />
+  <meta name="theme-color" content="#0a1017" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>EcoForecast • North Africa</title>
@@ -12,146 +12,579 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #0b1116;
-      --card: #131c26;
-      --card-border: #223142;
+      --bg: #0a1017;
+      --panel: #111a24;
+      --card: #131e2a;
+      --card-border: #203041;
+      --impact-bg: #1a2837;
       --text: #e6edf3;
-      --muted: #8b9bb0;
-      --accent: #29b6f6;
+      --muted: #7f93a8;
+      --accent: #29c5f6;
       --green: #2ecc71;
       --red: #e74c3c;
       --amber: #f39c12;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
-    .container { max-width: 480px; margin: 0 auto; padding: 14px; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 78px; -webkit-tap-highlight-color: transparent; }
+    .container { max-width: 480px; margin: 0 auto; padding: 12px 12px 8px; }
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--accent); }
-    .live-btn { background: #182330; border: 1px solid var(--card-border); color: var(--muted); font-size: 12px; padding: 4px 10px; border-radius: 16px; cursor: pointer; }
+    /* Top Bar */
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .brand-left { display: flex; align-items: center; gap: 8px; }
+    .menu-btn { background: #15202c; border: 1px solid var(--card-border); color: var(--text); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; font-size: 16px; }
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--accent); white-space: nowrap; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .lang-btn { background: #16222f; border: 1px solid var(--card-border); color: #cfe0f0; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 14px; cursor: pointer; }
+    .live-btn { background: #16222f; border: 1px solid var(--card-border); color: #a9bbcd; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 14px; cursor: pointer; }
     .live-btn.refreshing { color: var(--accent); border-color: var(--accent); }
 
+    /* Drawer */
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40; display: none; }
+    .drawer-overlay.open { display: block; }
+    .drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 260px; background: #121b26; border-right: 1px solid var(--card-border); z-index: 50; transform: translateX(-100%); transition: 0.22s ease; padding: 16px 14px; overflow-y: auto; }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--card-border); }
+    .drawer-title { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+    .drawer-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+    .lang-switch { display: flex; gap: 6px; margin-bottom: 12px; }
+    .lang-pill { flex: 1; background: #172432; border: 1px solid var(--card-border); color: #9db0c4; font-size: 11px; font-weight: 700; padding: 6px 0; border-radius: 8px; text-align: center; cursor: pointer; }
+    .lang-pill.active { background: var(--accent); color: #04141f; border-color: var(--accent); }
+    .drawer-item { padding: 10px 8px; font-size: 13px; color: #cfdceb; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    .drawer-item.active { background: #1b2a3a; color: var(--accent); font-weight: 700; }
+    .drawer-badge { background: #23384d; color: #9fd8f5; font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+
+    /* Region Tabs */
     .region-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
     .region-tabs::-webkit-scrollbar { display: none; }
-    .tab { background: #182330; color: var(--muted); border: 1px solid var(--card-border); padding: 6px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
-    .tab.active { background: var(--accent); color: #05131d; font-weight: 700; border-color: var(--accent); }
+    .tab { background: #15202c; color: #9db0c4; border: 1px solid var(--card-border); padding: 5px 12px; border-radius: 18px; font-size: 11.5px; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #04141f; font-weight: 700; border-color: var(--accent); }
 
-    .section-title { font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
-    .subtitle { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+    .section-title { font-size: 11.5px; letter-spacing: 0.6px; text-transform: uppercase; color: #cfdceb; font-weight: 700; margin: 10px 0 3px; }
+    .subtitle { font-size: 10.5px; color: var(--muted); margin-bottom: 8px; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .kpi-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; }
-    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .kpi-val { font-size: 20px; font-weight: 700; }
-    .kpi-chg { font-size: 12px; margin-top: 4px; font-weight: 600; }
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* KPI Carousel */
+    .kpi-scroll { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px 2px; margin: 0 -2px; scrollbar-width: none; }
+    .kpi-scroll::-webkit-scrollbar { display: none; }
+    .kpi-card { flex: 0 0 142px; scroll-snap-align: start; background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; min-height: 128px; }
+    .kpi-label { font-size: 11px; color: #9eb2c6; font-weight: 600; line-height: 1.25; }
+    .kpi-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .kpi-unit { font-size: 11px; color: var(--muted); font-weight: 400; }
+    .kpi-chg { font-size: 11px; margin-top: 2px; font-weight: 600; }
     .up { color: var(--green); }
     .down { color: var(--red); }
+    .kpi-impact { margin-top: 8px; background: var(--impact-bg); border-radius: 6px; padding: 5px 6px; font-size: 9.5px; line-height: 1.3; color: #9fb4c8; }
 
-    .panel { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; margin-top: 12px; }
-    .fx-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .fx-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 4px; border-bottom: 1px solid var(--card-border); }
-    .fx-table td { padding: 9px 4px; border-bottom: 1px solid #1b2836; }
-    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .panel { background: var(--panel); border: 1px solid var(--card-border); border-radius: 12px; padding: 11px; margin-top: 10px; }
+
+    /* FX Table */
+    .fx-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
+    .fx-table thead tr { background: #172432; }
+    .fx-table th { text-align: start; color: #9eb2c6; font-weight: 600; padding: 6px; font-size: 10.5px; }
+    .fx-table td { padding: 8px 6px; border-bottom: 1px solid #1a2736; vertical-align: middle; }
+    .fx-table tr:last-child td { border-bottom: none; }
+    .fx-code { font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .fx-country { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .fx-score { font-size: 11px; color: #c8d7e6; line-height: 1.25; }
+    .alert-cell { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.25; color: #d6e3f0; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .dot-green { background: var(--green); }
     .dot-red { background: var(--red); }
     .dot-amber { background: var(--amber); }
-    .badge { font-size: 11px; color: var(--muted); }
 
-    .brief { font-size: 13px; line-height: 1.55; color: #cdd9e5; }
+    /* Chart */
+    .chart-callout { background: #172432; border: 1px solid #243649; border-radius: 7px; padding: 6px 9px; font-size: 10.5px; color: #b7c9da; margin: 6px 0 8px; text-align: center; }
+    .chart-wrap { direction: ltr; }
 
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f171f; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 10px 0; max-width: 480px; margin: 0 auto; z-index: 10; }
-    .nav-item { color: var(--muted); font-size: 11px; text-align: center; }
+    /* Brief + QR */
+    .brief-row { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+    .brief-text { flex: 1; font-size: 12px; line-height: 1.5; color: #cedbe8; }
+    .qr-box { flex: 0 0 72px; background: #ffffff; border-radius: 8px; padding: 4px; }
+    .qr-box img { width: 100%; height: auto; display: block; }
+    .qr-caption { font-size: 8.5px; color: var(--muted); line-height: 1.25; margin-top: 4px; text-align: center; }
+
+    /* Placeholder */
+    .placeholder-card { text-align: center; padding: 28px 16px; }
+    .placeholder-icon { font-size: 28px; margin-bottom: 8px; }
+    .placeholder-title { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .placeholder-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    /* Bottom Nav */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0d151e; border-top: 1px solid var(--card-border); display: flex; justify-content: space-around; padding: 8px 0 9px; max-width: 480px; margin: 0 auto; z-index: 20; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); font-size: 9.8px; cursor: pointer; }
+    .nav-item svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .nav-item.active { color: var(--accent); font-weight: 700; }
+
+    /* RTL Support */
+    html[dir="rtl"] .drawer { left: auto; right: 0; transform: translateX(100%); border-right: none; border-left: 1px solid var(--card-border); }
+    html[dir="rtl"] .drawer.open { transform: translateX(0); }
   </style>
 </head>
 <body>
+
+  <!-- Drawer -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div class="drawer-title" data-i18n="brand">EcoForecast • North Africa</div>
+      <button class="drawer-close" id="drawerClose">✕</button>
+    </div>
+
+    <div class="lang-switch">
+      <button class="lang-pill" data-lang="en">EN</button>
+      <button class="lang-pill" data-lang="fr">FR</button>
+      <button class="lang-pill" data-lang="ar">AR</button>
+    </div>
+
+    <div class="drawer-item active" data-nav="pulse" data-i18n="nav_pulse">⚡ Daily Pulse</div>
+    <div class="drawer-item" data-nav="markets" data-i18n="nav_markets">📈 Markets & DZD Cross</div>
+    <div class="drawer-item" data-nav="trade" data-i18n="nav_trade">🚢 Trade & Customs</div>
+    <div class="drawer-item" data-nav="alerts" data-i18n="nav_alerts">🔔 Alerts & Advisory</div>
+    <div class="drawer-item" data-nav="hub" data-i18n="nav_hub">⚙️ Hub & Sources</div>
+  </aside>
+
   <div class="container">
+    <!-- Top Bar -->
     <div class="topbar">
-      <div class="brand">▲ EcoForecast • North Africa</div>
-      <button class="live-btn" id="refreshBtn" title="Refresh now">LIVE ↻</button>
+      <div class="brand-left">
+        <button class="menu-btn" id="menuBtn">☰</button>
+        <div class="brand" data-i18n="brand_short">▲ EcoForecast</div>
+      </div>
+      <div class="top-actions">
+        <button class="lang-btn" id="langCycleBtn">🌐 EN</button>
+        <button class="live-btn" id="refreshBtn">LIVE ↻</button>
+      </div>
     </div>
 
-    <div class="region-tabs" id="regionTabs">
-      <button class="tab active" data-region="ALL">All Region</button>
-      <button class="tab" data-region="DZD">Algeria</button>
-      <button class="tab" data-region="MAD">Morocco</button>
-      <button class="tab" data-region="TND">Tunisia</button>
-      <button class="tab" data-region="LYD">Libya</button>
-      <button class="tab" data-region="EGP">Egypt</button>
-    </div>
+    <!-- VIEW 1: PULSE -->
+    <section class="view active" id="view-pulse">
+      <div class="region-tabs" id="regionTabs">
+        <button class="tab active" data-region="ALL" data-i18n="reg_all">All Region</button>
+        <button class="tab" data-region="DZD" data-i18n="reg_dz">Algeria</button>
+        <button class="tab" data-region="MAD" data-i18n="reg_ma">Morocco</button>
+        <button class="tab" data-region="TND" data-i18n="reg_tn">Tunisia</button>
+        <button class="tab" data-region="LYD" data-i18n="reg_ly">Libya</button>
+        <button class="tab" data-region="EGP" data-i18n="reg_eg">Egypt</button>
+      </div>
 
-    <div class="section-title">Daily Global Pulse & Regional Impact</div>
-    <div class="subtitle" id="updatedAt">Loading update time...</div>
+      <div class="section-title" data-i18n="pulse_title">Daily Global Pulse & Regional Impact</div>
+      <div class="subtitle" id="updatedAt">Loading...</div>
 
-    <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="kpi-scroll" id="kpiGrid"></div>
 
-    <div class="panel">
-      <div class="section-title" style="margin-top:0;">Exchange Rate & Sensitivity Index</div>
-      <div class="subtitle">Daily exchange rate vs USD / calculated 5-country impact</div>
-      <table class="fx-table">
-        <thead>
-          <tr>
-            <th>Currency</th>
-            <th>USD Rate</th>
-            <th>FX Score</th>
-            <th>Alert</th>
-          </tr>
-        </thead>
-        <tbody id="fxBody"></tbody>
-      </table>
-    </div>
+      <div class="panel">
+        <div class="section-title" style="margin-top:0;" data-i18n="fx_title">Exchange Rate & Sensitivity Index</div>
+        <div class="subtitle" data-i18n="fx_sub">Daily exchange rate vs USD / calculated 5-country impact</div>
+        <table class="fx-table">
+          <thead>
+            <tr>
+              <th data-i18n="th_currency">Currency</th>
+              <th data-i18n="th_usd_rate">USD Rate</th>
+              <th data-i18n="th_fx_score">FX Vulnerability</th>
+              <th data-i18n="th_alert">Alert</th>
+            </tr>
+          </thead>
+          <tbody id="fxBody"></tbody>
+        </table>
+      </div>
 
-    <div class="panel">
-      <div class="section-title" style="margin-top:0;">Daily Impact Correlation Chart</div>
-      <div class="subtitle" id="chartSubtitle">Brent Crude vs Regional FX Trend</div>
-      <canvas id="trendChart" height="160"></canvas>
-    </div>
+      <div class="panel">
+        <div class="section-title" style="margin-top:0;" data-i18n="chart_title">Daily Impact Correlation Chart</div>
+        <div class="subtitle" id="chartSubtitle">...</div>
+        <div class="chart-callout" id="chartCallout">Loading snapshot...</div>
+        <div class="chart-wrap">
+          <canvas id="trendChart" height="155"></canvas>
+        </div>
+      </div>
 
-    <div class="panel">
-      <div class="section-title" style="margin-top:0;">Executive Brief & Recent Alerts</div>
-      <div class="brief" id="executiveBrief">Loading...</div>
-    </div>
+      <div class="panel">
+        <div class="section-title" style="margin-top:0;" data-i18n="brief_title">Executive Brief & Recent Alerts</div>
+        <div class="brief-row">
+          <div class="brief-text" id="executiveBrief">Loading...</div>
+          <div>
+            <div class="qr-box">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fmohamed-eco.github.io%2FDaily-Impact-Engine%2F" alt="QR Code" />
+            </div>
+            <div class="qr-caption" data-i18n="qr_cap">Scan for Interactive App</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MARKETS -->
+    <section class="view" id="view-markets">
+      <div class="panel placeholder-card">
+        <div class="placeholder-icon">📈</div>
+        <div class="placeholder-title" data-i18n="ph_markets_title">Markets & DZD Cross Rates</div>
+        <div class="placeholder-desc" data-i18n="ph_markets_desc">Phase 2 — USD, EUR, GBP, CNY & TRY against Algerian Dinar.</div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TRADE -->
+    <section class="view" id="view-trade">
+      <div class="panel placeholder-card">
+        <div class="placeholder-icon">🚢</div>
+        <div class="placeholder-title" data-i18n="ph_trade_title">Trade, Customs & Shipping</div>
+        <div class="placeholder-desc" data-i18n="ph_trade_desc">Phase 3 — Import regulations, customs notices & maritime freight.</div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ALERTS -->
+    <section class="view" id="view-alerts">
+      <div class="panel placeholder-card">
+        <div class="placeholder-icon">🔔</div>
+        <div class="placeholder-title" data-i18n="ph_alerts_title">Alerts, Advisory & Calendar</div>
+        <div class="placeholder-desc" data-i18n="ph_alerts_desc">Phase 4 — Threshold alerts, trade advisory & economic calendar.</div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: HUB -->
+    <section class="view" id="view-hub">
+      <div class="panel">
+        <div class="section-title" style="margin-top:0;" data-i18n="hub_about_title">About EcoForecast</div>
+        <div class="brief-text" data-i18n="hub_about_desc">
+          Automated economic & trade intelligence for North Africa.
+        </div>
+        <div style="margin-top:10px; font-size:11px; color:var(--muted);" data-i18n="hub_sources">
+          Data Sources: Yahoo Finance & Open Exchange Rates API • Automated via GitHub Actions
+        </div>
+      </div>
+    </section>
   </div>
 
+  <!-- Bottom Navigation -->
   <div class="bottom-nav">
-    <div class="nav-item active">⚡ Pulse</div>
-    <div class="nav-item">📈 Markets</div>
-    <div class="nav-item">📊 Dashboards</div>
-    <div class="nav-item">🔔 Alerts</div>
-    <div class="nav-item">👤 Profile</div>
+    <div class="nav-item active" data-nav="pulse">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span data-i18n="nav_pulse_short">Pulse</span>
+    </div>
+    <div class="nav-item" data-nav="markets">
+      <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <span data-i18n="nav_markets_short">Markets</span>
+    </div>
+    <div class="nav-item" data-nav="trade">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+      <span data-i18n="nav_trade_short">Trade</span>
+    </div>
+    <div class="nav-item" data-nav="alerts">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span data-i18n="nav_alerts_short">Alerts</span>
+    </div>
+    <div class="nav-item" data-nav="hub">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span data-i18n="nav_hub_short">Hub</span>
+    </div>
   </div>
 
   <script>
+    /* ================= i18n ================= */
+    const I18N = {
+      en: {
+        brand: "EcoForecast • North Africa",
+        brand_short: "▲ EcoForecast",
+        reg_all: "All Region", reg_dz: "Algeria", reg_ma: "Morocco", reg_tn: "Tunisia", reg_ly: "Libya", reg_eg: "Egypt",
+        pulse_title: "Daily Global Pulse & Regional Impact",
+        fx_title: "Exchange Rate & Sensitivity Index",
+        fx_sub: "Daily exchange rate vs USD / calculated 5-country impact",
+        th_currency: "Currency", th_usd_rate: "USD Rate", th_fx_score: "FX Vulnerability", th_alert: "Alert",
+        chart_title: "Daily Impact Correlation Chart",
+        brief_title: "Executive Brief & Recent Alerts",
+        qr_cap: "Scan for Interactive App",
+        nav_pulse: "⚡ Daily Pulse", nav_markets: "📈 Markets & DZD Cross", nav_trade: "🚢 Trade & Customs", nav_alerts: "🔔 Alerts & Advisory", nav_hub: "⚙️ Hub & Sources",
+        nav_pulse_short: "Pulse", nav_markets_short: "Markets", nav_trade_short: "Trade", nav_alerts_short: "Alerts", nav_hub_short: "Hub",
+        ph_markets_title: "Markets & DZD Cross Rates",
+        ph_markets_desc: "Phase 2 — USD, EUR, GBP, CNY & TRY against Algerian Dinar, plus global commodities.",
+        ph_trade_title: "Trade, Customs & Shipping",
+        ph_trade_desc: "Phase 3 — Import regulations, customs notices, maritime freight & trade timeline.",
+        ph_alerts_title: "Alerts, Advisory & Calendar",
+        ph_alerts_desc: "Phase 4 — Threshold alerts, bank-style trade advisory, and North Africa economic calendar.",
+        hub_about_title: "About EcoForecast",
+        hub_about_desc: "Automated economic & trade intelligence for North Africa, focusing on how global benchmarks and FX rates affect local economies and importers.",
+        hub_sources: "Data Sources: Yahoo Finance & Open Exchange Rates API • Automated via GitHub Actions • PWA Ready",
+        countries: { Algeria: "Algeria", Egypt: "Egypt", Morocco: "Morocco", Tunisia: "Tunisia", Libya: "Libya" },
+        statuses: {
+          "Oil Buffer Strong": "Oil Buffer Strong",
+          "Trade Stable": "Trade Stable",
+          "Import Cost Escalation": "Import Cost Escalation",
+          "Watch Import Costs": "Watch Import Costs",
+          "Below Breakeven": "Below Breakeven",
+          "Stable / Fixed-Managed": "Stable / Fixed-Managed",
+          "Resilient": "Resilient",
+          "Pressure": "Pressure",
+          "Oil-Dependent": "Oil-Dependent",
+          "Fiscal Pressure": "Fiscal Pressure",
+          "Moderate": "Moderate"
+        },
+        kpi_impact_brent_up: "Impact: Algeria, Libya (High Revenue Alert)",
+        kpi_impact_brent_dn: "Impact: Algeria, Libya (Buffer Monitor)",
+        kpi_impact_dxy: "North Africa Debt & Forex Pressure",
+        kpi_impact_wheat: "Import Cost: Egypt, Tunisia (Elevated)",
+        kpi_impact_gas: "Impact: Algeria, Egypt (LNG Export)",
+        kpi_impact_eur: "EU Trade: Morocco, Tunisia",
+        kpi_impact_corn: "Feed & Import: Egypt, Morocco"
+      },
+      fr: {
+        brand: "EcoForecast • Afrique du Nord",
+        brand_short: "▲ EcoForecast",
+        reg_all: "Toutes régions", reg_dz: "Algérie", reg_ma: "Maroc", reg_tn: "Tunisie", reg_ly: "Libye", reg_eg: "Égypte",
+        pulse_title: "Pouls mondial quotidien & impact régional",
+        fx_title: "Taux de change & indice de sensibilité",
+        fx_sub: "Taux vs USD / impact calculé sur 5 pays",
+        th_currency: "Devise", th_usd_rate: "Taux USD", th_fx_score: "Vulnérabilité FX", th_alert: "Alerte",
+        chart_title: "Graphique de corrélation d'impact quotidien",
+        brief_title: "Note exécutive & alertes récentes",
+        qr_cap: "Scanner pour l'application",
+        nav_pulse: "⚡ Pouls quotidien", nav_markets: "📈 Marchés & DZD", nav_trade: "🚢 Commerce & Douane", nav_alerts: "🔔 Alertes & Conseil", nav_hub: "⚙️ Hub & Sources",
+        nav_pulse_short: "Pouls", nav_markets_short: "Marchés", nav_trade_short: "Commerce", nav_alerts_short: "Alertes", nav_hub_short: "Hub",
+        ph_markets_title: "Marchés & Parités DZD",
+        ph_markets_desc: "Phase 2 — USD, EUR, GBP, CNY & TRY face au Dinar algérien, et matières premières.",
+        ph_trade_title: "Commerce, Douane & Fret",
+        ph_trade_desc: "Phase 3 — Réglementations d'importation, avis douaniers et fret maritime.",
+        ph_alerts_title: "Alertes, Conseil & Calendrier",
+        ph_alerts_desc: "Phase 4 — Seuils d'alerte, conseil bancaire et calendrier économique.",
+        hub_about_title: "À propos d'EcoForecast",
+        hub_about_desc: "Veille économique et commerciale automatisée pour l'Afrique du Nord, axée sur l'impact des marchés mondiaux et des devises.",
+        hub_sources: "Sources : Yahoo Finance & Open Exchange Rates • Automatisé via GitHub Actions • PWA",
+        countries: { Algeria: "Algérie", Egypt: "Égypte", Morocco: "Maroc", Tunisia: "Tunisie", Libya: "Libye" },
+        statuses: {
+          "Oil Buffer Strong": "Tampon pétrolier solide",
+          "Trade Stable": "Commerce stable",
+          "Import Cost Escalation": "Hausse coût importations",
+          "Watch Import Costs": "Surveiller coûts import",
+          "Below Breakeven": "Sous seuil d'équilibre",
+          "Stable / Fixed-Managed": "Stable / Géré-fixe",
+          "Resilient": "Résilient",
+          "Pressure": "Pression",
+          "Oil-Dependent": "Dépendant du pétrole",
+          "Fiscal Pressure": "Pression budgétaire",
+          "Moderate": "Modéré"
+        },
+        kpi_impact_brent_up: "Impact : Algérie, Libye (Alerte revenus)",
+        kpi_impact_brent_dn: "Impact : Algérie, Libye (Surveillance)",
+        kpi_impact_dxy: "Dette & pression devises Afrique du Nord",
+        kpi_impact_wheat: "Coût import : Égypte, Tunisie (Élevé)",
+        kpi_impact_gas: "Impact : Algérie, Égypte (Export GNL)",
+        kpi_impact_eur: "Commerce UE : Maroc, Tunisie",
+        kpi_impact_corn: "Alimentation & import : Égypte, Maroc"
+      },
+      ar: {
+        brand: "إيكوفوركاست • شمال أفريقيا",
+        brand_short: "▲ إيكوفوركاست",
+        reg_all: "كل المناطق", reg_dz: "الجزائر", reg_ma: "المغرب", reg_tn: "تونس", reg_ly: "ليبيا", reg_eg: "مصر",
+        pulse_title: "النبض العالمي اليومي والأثر الإقليمي",
+        fx_title: "أسعار الصرف ومؤشر الحساسية",
+        fx_sub: "سعر الصرف مقابل الدولار / الأثر المحسوب لـ 5 دول",
+        th_currency: "العملة", th_usd_rate: "سعر الدولار", th_fx_score: "هشاشة الصرف", th_alert: "التنبيه",
+        chart_title: "مخطط الارتباط والأثر اليومي",
+        brief_title: "الملخص التنفيذي والتنبيهات الأخيرة",
+        qr_cap: "امسح لفتح التطبيق",
+        nav_pulse: "⚡ النبض اليومي", nav_markets: "📈 الأسواق والدينار", nav_trade: "🚢 التجارة والجمارك", nav_alerts: "🔔 التنبيهات والاستشارات", nav_hub: "⚙️ المصادر",
+        nav_pulse_short: "النبض", nav_markets_short: "الأسواق", nav_trade_short: "التجارة", nav_alerts_short: "التنبيهات", nav_hub_short: "المصادر",
+        ph_markets_title: "الأسواق وأسعار الدينار المتقاطعة",
+        ph_markets_desc: "المرحلة 2 — الدولار، اليورو، الجنيه الإسترليني، اليوان الصيني والليرة التركية مقابل الدينار.",
+        ph_trade_title: "التجارة والجمارك والشحن",
+        ph_trade_desc: "المرحلة 3 — قوانين الاستيراد، إشعارات الجمارك، والشحن البحري.",
+        ph_alerts_title: "التنبيهات والاستشارات والتقويم",
+        ph_alerts_desc: "المرحلة 4 — تنبيهات العتبات، استشارات بنكية، والتقويم الاقتصادي.",
+        hub_about_title: "عن إيكوفوركاست",
+        hub_about_desc: "منصة آلية للذكاء الاقتصادي والتجاري في شمال أفريقيا، تترجم حركة الأسواق العالمية والعملات إلى أثر محلي.",
+        hub_sources: "المصادر: Yahoo Finance و Open Exchange Rates • أتمتة عبر GitHub Actions • PWA",
+        countries: { Algeria: "الجزائر", Egypt: "مصر", Morocco: "المغرب", Tunisia: "تونس", Libya: "ليبيا" },
+        statuses: {
+          "Oil Buffer Strong": "احتياطي نفطي قوي",
+          "Trade Stable": "استقرار تجاري",
+          "Import Cost Escalation": "تصاعد تكلفة الواردات",
+          "Watch Import Costs": "مراقبة تكاليف الاستيراد",
+          "Below Breakeven": "تحت سعر التوازن",
+          "Stable / Fixed-Managed": "مستقر / مُدار-ثابت",
+          "Resilient": "مرن",
+          "Pressure": "ضغط",
+          "Oil-Dependent": "يعتمد على النفط",
+          "Fiscal Pressure": "ضغط جبائي/مالي",
+          "Moderate": "متوسط"
+        },
+        kpi_impact_brent_up: "الأثر: الجزائر، ليبيا (تنبيه إيرادات مرتفعة)",
+        kpi_impact_brent_dn: "الأثر: الجزائر، ليبيا (مراقبة الاحتياطي)",
+        kpi_impact_dxy: "ديون وضغط العملات في شمال أفريقيا",
+        kpi_impact_wheat: "تكلفة الاستيراد: مصر، تونس (مرتفعة)",
+        kpi_impact_gas: "الأثر: الجزائر، مصر (تصدير الغاز)",
+        kpi_impact_eur: "التجارة الأوروبية: المغرب، تونس",
+        kpi_impact_corn: "الأعلاف والاستيراد: مصر، المغرب"
+      }
+    };
+
+    const LANGS = ["en", "fr", "ar"];
+    let currentLang = localStorage.getItem("eco_lang") || "en";
     let currentRegion = "ALL";
     let pulseData = null;
     let historyRows = [];
     let chartInstance = null;
 
-    function fmt(n) {
-      return n === null || n === undefined || isNaN(n)
-        ? "N/A"
-        : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const FLAGS = { DZD: "🇩🇿", EGP: "🇪🇬", MAD: "🇲🇦", TND: "🇹🇳", LYD: "🇱🇾" };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
     }
 
+    function fmt(n, maxDec = 2) {
+      const locale = currentLang === "ar" ? "ar-DZ" : currentLang === "fr" ? "fr-FR" : "en-US";
+      return n === null || n === undefined || isNaN(n)
+        ? "N/A"
+        : Number(n).toLocaleString(locale, { maximumFractionDigits: maxDec });
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem("eco_lang", lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        el.textContent = t(key);
+      });
+
+      document.querySelectorAll(".lang-pill").forEach(p => {
+        p.classList.toggle("active", p.dataset.lang === lang);
+      });
+      document.getElementById("langCycleBtn").textContent = "🌐 " + lang.toUpperCase();
+
+      if (pulseData) {
+        renderKPIs(pulseData.global_benchmarks);
+        renderFX();
+        renderBrief();
+        updateDateLabel();
+      }
+      if (historyRows.length > 0) renderChart();
+    }
+
+    function cycleLanguage() {
+      const idx = LANGS.indexOf(currentLang);
+      applyLanguage(LANGS[(idx + 1) % LANGS.length]);
+    }
+
+    /* Navigation */
+    function switchView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById("view-" + viewId);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".bottom-nav .nav-item").forEach(n => {
+        n.classList.toggle("active", n.dataset.nav === viewId);
+      });
+      document.querySelectorAll(".drawer-item").forEach(d => {
+        d.classList.toggle("active", d.dataset.nav === viewId);
+      });
+
+      closeDrawer();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openDrawer() {
+      document.getElementById("drawer").classList.add("open");
+      document.getElementById("drawerOverlay").classList.add("open");
+    }
+    function closeDrawer() {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("drawerOverlay").classList.remove("open");
+    }
+
+    function updateDateLabel() {
+      if (!pulseData) return;
+      const dt = new Date(pulseData.updated_utc);
+      const locale = currentLang === "ar" ? "ar-DZ" : currentLang === "fr" ? "fr-FR" : "en-GB";
+      document.getElementById("updatedAt").textContent =
+        dt.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) +
+        " • " + dt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    }
+
+    /* Render Brief in 3 languages from live numbers */
+    function renderBrief() {
+      if (!pulseData) return;
+      const g = pulseData.global_benchmarks;
+      const brent = g.brent_crude?.last ?? 0;
+      const wheatChg = g.cbot_wheat?.change_pct ?? 0;
+      const dxy = g.us_dollar_index?.last ?? "N/A";
+      const oilPos = brent > 80;
+
+      let text = "";
+      if (currentLang === "fr") {
+        text = `Pétrole à ${fmt(brent)}$ ${oilPos ? "soutient" : "pèse sur"} les tampons budgétaires algérien et libyen (cible 78–82$), tandis que le blé (${wheatChg >= 0 ? "+" : ""}${wheatChg}%) et le DXY à ${fmt(dxy)} ${wheatChg > 0 ? "maintiennent les pressions sur les subventions et les importations" : "soulagent la pression à court terme"} en Égypte, Tunisie et au Maroc.`;
+      } else if (currentLang === "ar") {
+        text = `النفط عند ${fmt(brent)}$ ${oilPos ? "يدعم" : "يضغط على"} التوازن المالي للجزائر وليبيا (النطاق المستهدف 78–82$)، بينما القمح (${wheatChg >= 0 ? "+" : ""}${wheatChg}%) ومؤشر الدولار عند ${fmt(dxy)} ${wheatChg > 0 ? "يبقيان ضغوط الدعم وتكاليف الواردات قائمة" : "يخففان الضغط قصير المدى"} في مصر وتونس والمغرب.`;
+      } else {
+        text = pulseData.executive_brief || "";
+      }
+      document.getElementById("executiveBrief").textContent = text;
+    }
+
+    /* Render Pulse */
     function renderKPIs(g) {
+      const brentChg = g.brent_crude?.change_pct ?? 0;
+      const dxyChg = g.us_dollar_index?.change_pct ?? 0;
+      const wheatChg = g.cbot_wheat?.change_pct ?? 0;
+
       const items = [
-        { label: "Brent Crude", obj: g.brent_crude, prefix: "$" },
-        { label: "US Dollar Index (DXY)", obj: g.us_dollar_index, prefix: "" },
-        { label: "CBOT Wheat", obj: g.cbot_wheat, prefix: "$" },
-        { label: "Natural Gas", obj: g.natural_gas, prefix: "$" },
-        { label: "EUR / USD", obj: g.eur_usd, prefix: "" },
-        { label: "CBOT Corn", obj: g.cbot_corn, prefix: "$" }
+        {
+          label: "Brent Crude",
+          val: g.brent_crude?.last,
+          prefix: "$",
+          chg: brentChg,
+          impact: brentChg >= 0 ? t("kpi_impact_brent_up") : t("kpi_impact_brent_dn")
+        },
+        {
+          label: "US Dollar Index (DXY)",
+          val: g.us_dollar_index?.last,
+          prefix: "",
+          chg: dxyChg,
+          impact: t("kpi_impact_dxy")
+        },
+        {
+          label: "CBOT Wheat",
+          val: g.cbot_wheat?.last,
+          prefix: "$",
+          suffix: "/t",
+          chg: wheatChg,
+          impact: t("kpi_impact_wheat")
+        },
+        {
+          label: "Natural Gas",
+          val: g.natural_gas?.last,
+          prefix: "$",
+          chg: g.natural_gas?.change_pct ?? 0,
+          impact: t("kpi_impact_gas")
+        },
+        {
+          label: "EUR / USD",
+          val: g.eur_usd?.last,
+          prefix: "",
+          chg: g.eur_usd?.change_pct ?? 0,
+          impact: t("kpi_impact_eur")
+        },
+        {
+          label: "CBOT Corn",
+          val: g.cbot_corn?.last,
+          prefix: "$",
+          chg: g.cbot_corn?.change_pct ?? 0,
+          impact: t("kpi_impact_corn")
+        }
       ];
+
       document.getElementById("kpiGrid").innerHTML = items.map(it => {
-        const val = it.obj ? it.obj.last : null;
-        const chg = it.obj ? it.obj.change_pct : 0;
+        const chg = it.chg || 0;
         const cls = chg >= 0 ? "up" : "down";
         const sign = chg >= 0 ? "+" : "";
         return `
           <div class="kpi-card">
-            <div class="kpi-label">${it.label}</div>
-            <div class="kpi-val">${it.prefix}${fmt(val)}</div>
-            <div class="kpi-chg ${cls}">${sign}${chg}%</div>
+            <div>
+              <div class="kpi-label">${it.label}</div>
+              <div class="kpi-val">${it.prefix}${fmt(it.val)}${it.suffix ? `<span class="kpi-unit"> ${it.suffix}</span>` : ""}</div>
+              <div class="kpi-chg ${cls}">${sign}${chg}%</div>
+            </div>
+            <div class="kpi-impact">${it.impact}</div>
           </div>`;
       }).join("");
     }
@@ -165,99 +598,106 @@
         const cls = r.change_pct >= 0 ? "up" : "down";
         const sign = r.change_pct >= 0 ? "+" : "";
         const dot = r.status === "green" ? "dot-green" : r.status === "red" ? "dot-red" : "dot-amber";
+        const flag = FLAGS[r.code] || "🌍";
+        const countryName = (I18N[currentLang]?.countries || {})[r.country] || r.country;
+        const vuln = (I18N[currentLang]?.statuses || {})[r.vulnerability] || r.vulnerability;
+        const alertTxt = (I18N[currentLang]?.statuses || {})[r.alert] || r.alert;
+
         return `
           <tr>
-            <td><strong>${r.code}</strong><div class="badge">${r.country}</div></td>
-            <td>${fmt(r.usd_rate)}<div class="${cls}" style="font-size:11px;">${sign}${r.change_pct}%</div></td>
-            <td>${r.vulnerability}</td>
-            <td><span class="status-dot ${dot}"></span>${r.alert}</td>
+            <td>
+              <div class="fx-code">${flag} ${r.code}</div>
+              <div class="fx-country">${countryName}</div>
+            </td>
+            <td>
+              <div><strong>${fmt(r.usd_rate)}</strong></div>
+              <div class="${cls}" style="font-size:10.5px;">${sign}${r.change_pct}%</div>
+            </td>
+            <td class="fx-score">${vuln}</td>
+            <td>
+              <div class="alert-cell">
+                <span class="status-dot ${dot}"></span>
+                <span>${alertTxt}</span>
+              </div>
+            </td>
           </tr>`;
       }).join("");
     }
 
+    function toBase100(arr) {
+      const first = arr.find(v => v !== null && !isNaN(v));
+      if (!first) return arr.map(() => null);
+      return arr.map(v => (v !== null && !isNaN(v)) ? +((v / first) * 100).toFixed(2) : null);
+    }
+
     function renderChart() {
-      if (historyRows.length === 0) return;
+      if (historyRows.length === 0 || !pulseData) return;
       const labels = historyRows.map(r => r[0]);
       const brents = historyRows.map(r => parseFloat(r[1]) || null);
       const wheats = historyRows.map(r => parseFloat(r[3]) || null);
+      const dzdRaw = historyRows.map(r => parseFloat(r[5]) || null);
+      const egpRaw = historyRows.map(r => parseFloat(r[6]) || null);
 
-      let primaryData, primaryLabel, primaryColor;
-      let secondarySeries = [];
-      let subtitle = "";
+      let datasets = [], scales = {}, subtitle = "", callout = "";
 
       if (currentRegion === "ALL") {
-        primaryData = brents;
-        primaryLabel = "Brent ($)";
-        primaryColor = "#29b6f6";
-        secondarySeries = [
-          { data: historyRows.map(r => parseFloat(r[5]) || null), label: "USD/DZD", color: "#f39c12" },
-          { data: historyRows.map(r => parseFloat(r[6]) || null), label: "USD/EGP", color: "#e74c3c" }
+        const bIdx = toBase100(brents);
+        const dIdx = toBase100(dzdRaw);
+        const eIdx = toBase100(egpRaw);
+        subtitle = currentLang === "ar" ? "برنت مقابل مؤشر العملات (أساس 100)" : currentLang === "fr" ? "Brent vs Indice FX (Base 100)" : "Brent Crude vs Regional FX Index (Base 100)";
+        callout = `Brent $${fmt(pulseData.global_benchmarks.brent_crude?.last)} • DZD ${dIdx[dIdx.length-1] ?? "N/A"} • EGP ${eIdx[eIdx.length-1] ?? "N/A"}`;
+        datasets = [
+          { label: "Brent Crude", data: bIdx, borderColor: "#29c5f6", backgroundColor: "rgba(41,197,246,0.12)", fill: true, tension: 0.38, pointRadius: 0, borderWidth: 2, spanGaps: true },
+          { label: "DZD Index", data: dIdx, borderColor: "#f39c12", tension: 0.38, pointRadius: 0, borderWidth: 2, spanGaps: true },
+          { label: "EGP Index", data: eIdx, borderColor: "#e74c3c", tension: 0.38, pointRadius: 0, borderWidth: 2, spanGaps: true }
         ];
-        subtitle = "Brent Crude ($) vs USD/DZD & USD/EGP";
+        scales = {
+          x: { ticks: { color: "#7f93a8", font: { size: 9 }, maxTicksLimit: 6 }, grid: { color: "#1a2736" } },
+          y: { ticks: { color: "#7f93a8", font: { size: 9 } }, grid: { color: "#1a2736" } }
+        };
       } else if (currentRegion === "DZD" || currentRegion === "LYD") {
         const idx = currentRegion === "DZD" ? 5 : 9;
-        primaryData = brents;
-        primaryLabel = "Brent ($)";
-        primaryColor = "#29b6f6";
-        secondarySeries = [{
-          data: historyRows.map(r => parseFloat(r[idx]) || null),
-          label: `USD/${currentRegion}`,
-          color: "#f39c12"
-        }];
-        subtitle = `Brent Crude ($) vs USD/${currentRegion} (Oil Buffer)`;
+        const fxRaw = historyRows.map(r => parseFloat(r[idx]) || null);
+        subtitle = `Brent ($) vs USD/${currentRegion}`;
+        callout = `Brent $${fmt(pulseData.global_benchmarks.brent_crude?.last)} • USD/${currentRegion} ${fmt(fxRaw[fxRaw.length-1])}`;
+        datasets = [
+          { label: "Brent ($)", data: brents, borderColor: "#29c5f6", backgroundColor: "rgba(41,197,246,0.14)", fill: true, tension: 0.38, pointRadius: 0, borderWidth: 2, yAxisID: "y", spanGaps: true },
+          { label: `USD/${currentRegion}`, data: fxRaw, borderColor: "#f39c12", tension: 0.38, pointRadius: 0, borderWidth: 2, yAxisID: "y1", spanGaps: true }
+        ];
+        scales = {
+          x: { ticks: { color: "#7f93a8", font: { size: 9 }, maxTicksLimit: 6 }, grid: { color: "#1a2736" } },
+          y: { position: "left", ticks: { color: "#29c5f6", font: { size: 9 } }, grid: { color: "#1a2736" } },
+          y1: { position: "right", ticks: { color: "#f39c12", font: { size: 9 } }, grid: { drawOnChartArea: false } }
+        };
       } else {
         const mapIdx = { EGP: 6, MAD: 7, TND: 8 };
-        primaryData = wheats;
-        primaryLabel = "Wheat ($)";
-        primaryColor = "#2ecc71";
-        secondarySeries = [{
-          data: historyRows.map(r => parseFloat(r[mapIdx[currentRegion]]) || null),
-          label: `USD/${currentRegion}`,
-          color: "#f39c12"
-        }];
-        subtitle = `CBOT Wheat ($) vs USD/${currentRegion} (Import Pressure)`;
+        const fxRaw = historyRows.map(r => parseFloat(r[mapIdx[currentRegion]]) || null);
+        subtitle = `Wheat ($) vs USD/${currentRegion}`;
+        callout = `Wheat $${fmt(pulseData.global_benchmarks.cbot_wheat?.last)} • USD/${currentRegion} ${fmt(fxRaw[fxRaw.length-1])}`;
+        datasets = [
+          { label: "Wheat ($)", data: wheats, borderColor: "#2ecc71", backgroundColor: "rgba(46,204,113,0.14)", fill: true, tension: 0.38, pointRadius: 0, borderWidth: 2, yAxisID: "y", spanGaps: true },
+          { label: `USD/${currentRegion}`, data: fxRaw, borderColor: "#f39c12", tension: 0.38, pointRadius: 0, borderWidth: 2, yAxisID: "y1", spanGaps: true }
+        ];
+        scales = {
+          x: { ticks: { color: "#7f93a8", font: { size: 9 }, maxTicksLimit: 6 }, grid: { color: "#1a2736" } },
+          y: { position: "left", ticks: { color: "#2ecc71", font: { size: 9 } }, grid: { color: "#1a2736" } },
+          y1: { position: "right", ticks: { color: "#f39c12", font: { size: 9 } }, grid: { drawOnChartArea: false } }
+        };
       }
 
       document.getElementById("chartSubtitle").textContent = subtitle;
+      document.getElementById("chartCallout").textContent = callout;
 
       if (chartInstance) chartInstance.destroy();
-
-      const datasets = [{
-        label: primaryLabel,
-        data: primaryData,
-        borderColor: primaryColor,
-        backgroundColor: primaryColor + "22",
-        tension: 0.35,
-        yAxisID: "y",
-        spanGaps: true
-      }];
-
-      secondarySeries.forEach((s, i) => {
-        datasets.push({
-          label: s.label,
-          data: s.data,
-          borderColor: s.color,
-          tension: 0.35,
-          yAxisID: i === 0 ? "y1" : "y2",
-          spanGaps: true
-        });
-      });
-
-      const scales = {
-        x: { ticks: { color: "#8b9bb0", font: { size: 9 }, maxTicksLimit: 6 }, grid: { color: "#1b2836" } },
-        y: { position: "left", ticks: { color: primaryColor, font: { size: 10 } }, grid: { color: "#1b2836" } },
-        y1: { position: "right", ticks: { color: secondarySeries[0].color, font: { size: 10 } }, grid: { drawOnChartArea: false } }
-      };
-      if (secondarySeries.length > 1) {
-        scales.y2 = { display: false };
-      }
-
       chartInstance = new Chart(document.getElementById("trendChart"), {
         type: "line",
         data: { labels, datasets },
         options: {
           responsive: true,
-          plugins: { legend: { labels: { color: "#8b9bb0", font: { size: 10 } } } },
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom", labels: { color: "#8fa3b8", font: { size: 9.5 }, boxWidth: 12, padding: 10, usePointStyle: true } }
+          },
           scales
         }
       });
@@ -270,37 +710,45 @@
 
       try {
         const ts = Date.now();
-
         const res = await fetch(`data/daily_pulse.json?t=${ts}`, { cache: "no-store" });
         pulseData = await res.json();
 
-        document.getElementById("updatedAt").textContent =
-          "Updated: " + new Date(pulseData.updated_utc).toLocaleString();
-        document.getElementById("executiveBrief").textContent =
-          pulseData.executive_brief || "No brief available.";
-
+        updateDateLabel();
         renderKPIs(pulseData.global_benchmarks);
         renderFX();
+        renderBrief();
 
         const hRes = await fetch(`data/history.csv?t=${ts}`, { cache: "no-store" });
         const text = await hRes.text();
         const lines = text.trim().split("\n");
-        if (lines.length > 1) {
-          historyRows = lines.slice(1).map(l => l.split(","));
-        }
+        if (lines.length > 1) historyRows = lines.slice(1).map(l => l.split(","));
         renderChart();
       } catch (e) {
-        document.getElementById("executiveBrief").textContent =
-          "Error loading data: " + e.message;
+        document.getElementById("executiveBrief").textContent = "Error: " + e.message;
       } finally {
         btn.classList.remove("refreshing");
         btn.textContent = "LIVE ↻";
       }
     }
 
-    document.querySelectorAll(".tab").forEach(btn => {
+    /* Listeners */
+    document.getElementById("menuBtn").addEventListener("click", openDrawer);
+    document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+    document.getElementById("drawerOverlay").addEventListener("click", closeDrawer);
+    document.getElementById("langCycleBtn").addEventListener("click", cycleLanguage);
+    document.getElementById("refreshBtn").addEventListener("click", loadAllData);
+
+    document.querySelectorAll(".lang-pill").forEach(p => {
+      p.addEventListener("click", () => applyLanguage(p.dataset.lang));
+    });
+
+    document.querySelectorAll(".nav-item[data-nav], .drawer-item[data-nav]").forEach(el => {
+      el.addEventListener("click", () => switchView(el.dataset.nav));
+    });
+
+    document.querySelectorAll("#regionTabs .tab").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("#regionTabs .tab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentRegion = btn.dataset.region;
         renderFX();
@@ -308,19 +756,16 @@
       });
     });
 
-    document.getElementById("refreshBtn").addEventListener("click", loadAllData);
-
-    // تحديث فوري عند العودة للتطبيق من الخلفية
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) loadAllData();
     });
 
-    // تحديث تلقائي كل 15 دقيقة أثناء فتح التطبيق
     setInterval(() => {
       if (!document.hidden) loadAllData();
     }, 15 * 60 * 1000);
 
-    // تهيئة أولية
+    // Init
+    applyLanguage(currentLang);
     loadAllData();
 
     if ("serviceWorker" in navigator) {
@@ -329,4 +774,3 @@
   </script>
 </body>
 </html>
-    
