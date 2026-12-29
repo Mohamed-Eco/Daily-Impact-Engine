@@ -1,37 +1,37 @@
 {
-  "updated_utc": "2026-12-29T16:08:36.442308+00:00",
+  "updated_utc": "2026-12-29T17:04:43.215049+00:00",
   "global_benchmarks": {
     "brent_crude": {
-      "last": 88.11,
-      "change_pct": -2.26
+      "last": 87.91,
+      "change_pct": -2.48
     },
     "natural_gas": {
-      "last": 2.783,
-      "change_pct": -6.83
+      "last": 2.779,
+      "change_pct": -6.96
     },
     "cbot_wheat": {
-      "last": 552.5,
-      "change_pct": 2.7
+      "last": 548.5,
+      "change_pct": 1.95
     },
     "cbot_corn": {
-      "last": 446.5,
-      "change_pct": 2.06
+      "last": 445.0,
+      "change_pct": 1.71
     },
     "us_dollar_index": {
-      "last": 106.501,
-      "change_pct": 0.09
+      "last": 106.676,
+      "change_pct": 0.26
     },
     "eur_usd": {
-      "last": 1.0661,
-      "change_pct": -0.35
+      "last": 1.0641,
+      "change_pct": -0.54
     }
   },
   "fx_sensitivity_index": [
     {
       "code": "DZD",
       "country": "Algeria",
-      "usd_rate": 139.499,
-      "change_pct": -0.05,
+      "usd_rate": 139.598,
+      "change_pct": 0.02,
       "vulnerability": "Stable / Fixed-Managed",
       "alert": "Oil Buffer Strong",
       "status": "green"
@@ -48,8 +48,8 @@
     {
       "code": "MAD",
       "country": "Morocco",
-      "usd_rate": 10.2831,
-      "change_pct": 3.07,
+      "usd_rate": 10.2934,
+      "change_pct": 3.17,
       "vulnerability": "Resilient",
       "alert": "Trade Stable",
       "status": "green"
@@ -73,5 +73,5 @@
       "status": "green"
     }
   ],
-  "executive_brief": "Crude at $88.11 supports Algerian and Libyan fiscal buffers (target $78-82), while wheat (+2.70%) and USD/DXY at 106.501 maintain subsidy and import pressures across Egypt, Tunisia & Morocco."
+  "executive_brief": "Crude at $87.91 supports Algerian and Libyan fiscal buffers (target $78-82), while wheat (+1.95%) and USD/DXY at 106.676 maintain subsidy and import pressures across Egypt, Tunisia & Morocco."
 }
