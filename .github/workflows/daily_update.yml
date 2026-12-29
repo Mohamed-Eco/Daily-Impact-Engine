@@ -2,7 +2,7 @@ name: Daily Global Pulse Update
 
 on:
   schedule:
-    - cron: "0 6 * * *"   # يعمل يومياً الساعة 06:00 UTC
+    - cron: "*/30 * * * *"   # 
   workflow_dispatch:       # زر للتشغيل اليدوي الآن
 
 permissions:
