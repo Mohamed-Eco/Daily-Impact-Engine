@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-31T19:22:11.901465+00:00",
+  "updated_utc": "2027-01-01T00:52:05.010906+00:00",
   "global_benchmarks": {
     "brent_crude": {
       "last": null,
@@ -18,20 +18,20 @@
       "change_pct": 0.0
     },
     "us_dollar_index": {
-      "last": 107.428,
-      "change_pct": 0.4
+      "last": 107.447,
+      "change_pct": 0.42
     },
     "eur_usd": {
-      "last": 1.055,
-      "change_pct": -0.75
+      "last": 1.0597,
+      "change_pct": -0.3
     }
   },
   "fx_sensitivity_index": [
     {
       "code": "DZD",
       "country": "Algeria",
-      "usd_rate": 139.747,
-      "change_pct": 0.25,
+      "usd_rate": 139.982,
+      "change_pct": 0.41,
       "vulnerability": "Fiscal Pressure",
       "alert": "Below Breakeven",
       "status": "red"
@@ -39,8 +39,8 @@
     {
       "code": "EGP",
       "country": "Egypt",
-      "usd_rate": 53.27,
-      "change_pct": -0.91,
+      "usd_rate": 53.3545,
+      "change_pct": -0.76,
       "vulnerability": "Pressure",
       "alert": "Import Cost Escalation",
       "status": "red"
@@ -48,8 +48,8 @@
     {
       "code": "MAD",
       "country": "Morocco",
-      "usd_rate": 10.3036,
-      "change_pct": 3.88,
+      "usd_rate": 10.0105,
+      "change_pct": 0.92,
       "vulnerability": "Resilient",
       "alert": "Trade Stable",
       "status": "green"
@@ -57,21 +57,21 @@
     {
       "code": "TND",
       "country": "Tunisia",
-      "usd_rate": 3.134,
-      "change_pct": 4.39,
-      "vulnerability": "Resilient",
-      "alert": "Trade Stable",
-      "status": "green"
+      "usd_rate": 3.0121,
+      "change_pct": 0.33,
+      "vulnerability": "Moderate",
+      "alert": "Watch Import Costs",
+      "status": "amber"
     },
     {
       "code": "LYD",
       "country": "Libya",
-      "usd_rate": 6.5492,
-      "change_pct": 0.37,
+      "usd_rate": 6.5281,
+      "change_pct": 0.05,
       "vulnerability": "Oil-Dependent",
       "alert": "Oil Buffer Strong",
       "status": "green"
     }
   ],
-  "executive_brief": "Crude at $80.0 pressures Algerian and Libyan fiscal buffers (target $78-82), while wheat (+0.00%) and USD/DXY at 107.428 ease near-term import pressure across Egypt, Tunisia & Morocco."
+  "executive_brief": "Crude at $80.0 pressures Algerian and Libyan fiscal buffers (target $78-82), while wheat (+0.00%) and USD/DXY at 107.447 ease near-term import pressure across Egypt, Tunisia & Morocco."
 }
