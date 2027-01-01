@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2027-01-01T16:16:53.781553+00:00",
+  "updated_utc": "2027-01-01T22:23:29.438793+00:00",
   "global_benchmarks": {
     "brent_crude": {
       "last": null,
@@ -22,8 +22,8 @@
       "change_pct": 0.41
     },
     "eur_usd": {
-      "last": 1.0552,
-      "change_pct": -0.43
+      "last": 1.0544,
+      "change_pct": -0.5
     }
   },
   "fx_sensitivity_index": [
